@@ -52,7 +52,7 @@ input.on('line', async (line) => {
   }
   if (message.method === 'tools/list') {
     send({ jsonrpc: '2.0', id: message.id, result: { tools: [
-      { name: 'get_quota', description: '只读查询当前 Kimi Code 账号的 5 小时和 30 天额度，不创建聊天或模型请求', inputSchema: { type: 'object', properties: {}, additionalProperties: false } },
+      { name: 'get_quota', description: '优先通过 Kimi 客户端本机登录状态只读查询 5 小时和 30 天额度，不可用时回退 Kimi Code；不创建聊天或模型请求', inputSchema: { type: 'object', properties: {}, additionalProperties: false } },
       { name: 'open_widget', description: '启动或呼出 Kimi 娘桌面挂件；首次使用会自动准备桌面组件', inputSchema: { type: 'object', properties: {}, additionalProperties: false } },
     ] } })
     return

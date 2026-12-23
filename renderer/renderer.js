@@ -186,7 +186,7 @@ function render(state) {
   if (expanded && previousAutoClose !== state.autoCloseMs) scheduleCollapse()
   renderQuota('5h', state.quotas?.fiveHour)
   renderQuota('30d', state.quotas?.monthly)
-  sourceLabel.textContent = state.demo ? '演示数据' : 'Kimi Code'
+  sourceLabel.textContent = state.demo ? '演示数据' : state.source === 'kimi' ? 'Kimi 客户端' : 'Kimi Code'
   sourceLabel.style.color = state.demo ? '#ffd178' : ''
   statusLabel.textContent = state.error || (state.demo
     ? '仅演示界面，不是账号额度'

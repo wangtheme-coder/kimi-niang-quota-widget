@@ -1,6 +1,7 @@
 const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
+const { fetchDesktopQuota } = require('./kimi-desktop-quota.cjs')
 
 const USAGE_URL = 'https://api.kimi.com/coding/v1/usages'
 const MONTHLY_KEYS = new Set(['monthly', 'month', 'monthlyusage', 'monthly_usage', '30d', 'days30', 'monthlyquota'])
@@ -164,10 +165,17 @@ async function requestQuota(token) {
 }
 
 async function fetchQuota() {
+  if (!process.env.KIMI_CODING_KEY) {
+    try {
+      const quotas = await fetchDesktopQuota()
+      if (quotas) return quotas
+    } catch {
+    }
+  }
   for (let attempt = 0; attempt < 2; attempt += 1) {
     if (attempt) await new Promise((resolve) => setTimeout(resolve, 1200))
     const quotas = await requestQuota(readAccessToken())
-    if (quotas) return quotas
+    if (quotas) return { ...quotas, source: 'code' }
   }
   const error = new Error('登录状态已失效，请在 Kimi Code 中重新登录')
   error.code = 'AUTH_FAILED'

@@ -45,6 +45,7 @@ function emptyState(demo = false) {
     quotas: demo ? demoQuota() : {},
     error: null,
     stale: false,
+    source: 'code',
     updatedAt: demo ? new Date().toISOString() : null,
   }
 }
@@ -323,7 +324,8 @@ async function refreshQuota() {
         state.quotas = demoQuota()
       } else {
         state.quotas = await fetchQuota()
-        store.saveCache({ quotas: state.quotas, updatedAt: new Date().toISOString() })
+        state.source = state.quotas.source || 'code'
+        store.saveCache({ quotas: state.quotas, updatedAt: new Date().toISOString(), source: state.source })
       }
       state.updatedAt = new Date().toISOString()
       state.stale = false
@@ -334,6 +336,7 @@ async function refreshQuota() {
       if (cache?.quotas) {
         state.quotas = cache.quotas
         state.updatedAt = cache.updatedAt
+        state.source = cache.source || state.quotas.source || 'code'
       }
       state.stale = Boolean(cache?.quotas)
       const cacheSuffix = state.stale ? '；当前显示上次成功快照' : ''
@@ -538,6 +541,7 @@ if (!gotLock) {
     if (!state.demo && cache?.quotas) {
       state.quotas = cache.quotas
       state.updatedAt = cache.updatedAt
+      state.source = cache.source || state.quotas.source || 'code'
     }
     ipcMain.handle('widget:get-state', () => publicState())
     ipcMain.handle('widget:get-settings', () => publicSettings())
