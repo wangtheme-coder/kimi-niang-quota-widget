@@ -121,7 +121,7 @@ Work 的实际 Plugin Builder 转换和安装需要在客户端中确认；源�
 
 ## 数据与隐私
 
-Kimi 客户端通道以只读方式从本机 `kimi-desktop/Local Storage/leveldb` 当前日志提取访问令牌，调用 `https://www.kimi.com/apiv2/kimi.gateway.membership.v2.MembershipService/GetSubscriptionStats`，使用 `ratelimitCode5h` 与 `subscriptionBalance.amountUsedRatio`。令牌读取、数据库变化或接口请求失败时，自动回退 `https://api.kimi.com/coding/v1/usages`，30 天栏采用 `usages.limit_month_total`，不是 `limit_month_code`。两条通道都只把令牌保存在本机内存中，并仅发送给对应 Kimi 官方域名；不会写入设置、缓存、日志或发送到第三方。
+Kimi 客户端通道以只读方式从本机 `kimi-desktop/Local Storage/leveldb` 当前日志提取访问令牌与刷新令牌，调用 `https://www.kimi.com/apiv2/kimi.gateway.membership.v2.MembershipService/GetSubscriptionStats`，使用 `ratelimitCode5h` 与 `subscriptionBalance.amountUsedRatio`。访问令牌失效时，通过 `https://auth.kimi.com/api/account.gateway.v1.AuthService/RefreshToken` 刷新并只在挂件内存中复用新令牌，不写回客户端存储。令牌读取、刷新或接口请求失败时，自动回退 `https://api.kimi.com/coding/v1/usages`，30 天栏采用 `usages.limit_month_total`，不是 `limit_month_code`。两条通道都只把令牌保存在本机内存中，并仅发送给对应 Kimi 官方域名；不会写入设置、缓存、日志或发送到第三方。
 
 设置和不含凭据的额度快照保存在 Electron 的用户数据目录，快照记录实际来源。完成 hook 只向本机挂件传递事件类型、来源和会话标题，不读取或传输令牌及聊天内容。宿主跟踪只在本机使用进程名、顶层窗口标题、窗口句柄、矩形和最小化状态；窗口标题仅用于严格匹配 `Kimi Code` / `Kimi` 主窗口，不保存、不输出，也不读取会话内容。客户端只读解析不修改 LevelDB，也不读取聊天数据。以上接口均没有第三方稳定性承诺，未来字段或存储格式变化可能需要更新解析器；查询失败不会用本地 Token 统计或随机值替代真实额度。
 
@@ -146,6 +146,8 @@ npm run package   # 构建标准第三方插件 ZIP
 v0.3.0 补齐第三方插件元数据、自定义市场目录、标准 ZIP 打包和首次桌面依赖自动准备。在 Windows 11 + Node.js 24.21.0 实测：发布包不含 `node_modules` 时 `npm run check` 与真实 `get_quota` 均通过；首次自动安装 70 个 npm 包用时约 7 秒；没有旧挂件实例时启动脚本能实际拉起 Electron，重复启动后主实例仍为 1 个；独立配置目录下演示界面可运行。ZIP 使用标准 `/` 路径且清单位于根目录。GitHub 发布后的仓库 / Release URL 安装需在实际上传后验收。
 
 `npm run package` 现在用自带的 ZIP 写入器打包：条目按路径排序、时间戳固定、路径分隔符统一为 `/`，同一份源码重复打包得到的 SHA256 完全一致，便于校验发布件。
+
+v0.4.1 修复 Kimi 客户端访问令牌过期后错误回退 Code、最终反复提示重新登录的问题。现在会通过客户端官方 `AuthService/RefreshToken` 刷新访问令牌，并只在挂件内存中复用，不写回客户端存储；本地刷新失败才回退 Code。已实测旧令牌刷新后额度返回 200、连续读取、单次刷新复用及 Code 回退，既有设置不变。
 
 v0.4.0 新增 Kimi 客户端本机额度通道：只读提取客户端当前登录令牌并调用官方 `GetSubscriptionStats`，返回 `ratelimitCode5h`、`subscriptionBalance.amountUsedRatio` 和重置时间；失败时自动回退 Kimi Code usages。面板与快照记录真实来源。已实测本地直取、自动选择、Code 回退和隔离 Electron 界面；本机客户端与 Code 当时读数基本一致。既有音量、角色、面板、位置和刷新设置不变。
 
