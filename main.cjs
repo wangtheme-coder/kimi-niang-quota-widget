@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, ipcMain, powerMonitor, shell } = require('electron')
+const { app, BrowserWindow, Menu, ipcMain, powerMonitor, screen, shell } = require('electron')
 const path = require('node:path')
 const net = require('node:net')
 const readline = require('node:readline')
@@ -195,7 +195,20 @@ function dismissWidget() {
   if (win && !win.isDestroyed()) win.hide()
 }
 
-function updateHost(info) {
+function hostRectToDip(info) {
+  if (!info?.found || ![info.x, info.y, info.width, info.height].every(Number.isFinite)) return info
+  // host-window.ps1 输出物理像素，Electron 窗口与 screen API 的窗口边界使用 DIP。
+  const rect = screen.screenToDipRect(null, {
+    x: Math.round(info.x),
+    y: Math.round(info.y),
+    width: Math.max(0, Math.round(info.width)),
+    height: Math.max(0, Math.round(info.height)),
+  })
+  return { ...info, ...rect }
+}
+
+function updateHost(rawInfo) {
+  const info = hostRectToDip(rawInfo)
   const previous = hostInfo
   const changed = previous?.handle !== info.handle || previous?.visible !== info.visible ||
     previous?.x !== info.x || previous?.y !== info.y || previous?.width !== info.width || previous?.height !== info.height

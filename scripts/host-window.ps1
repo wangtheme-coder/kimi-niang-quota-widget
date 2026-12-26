@@ -21,6 +21,8 @@ public static class KimiHostNative {
   [DllImport("user32.dll", CharSet=CharSet.Unicode)] private static extern int GetWindowText(IntPtr hWnd, StringBuilder text, int count);
   [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
   [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hWnd, out RECT rect);
+  [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr hWnd, int attribute, out RECT rect, int size);
+  [DllImport("user32.dll")] public static extern IntPtr SetThreadDpiAwarenessContext(IntPtr value);
   [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr hWnd);
   [DllImport("user32.dll")] public static extern IntPtr GetWindow(IntPtr hWnd, uint command);
   [DllImport("user32.dll", EntryPoint="SetWindowLongPtrW", SetLastError=true)]
@@ -41,6 +43,9 @@ public static class KimiHostNative {
   }
 }
 '@
+
+# 避免多显示器不同缩放时 PowerShell 默认 DPI 上下文返回虚拟化窗口坐标
+[void][KimiHostNative]::SetThreadDpiAwarenessContext([IntPtr]::new(-4))
 
 $widget = [IntPtr]::new([Convert]::ToInt64($WidgetHandle))
 $launcher = [IntPtr]::new([Convert]::ToInt64($LauncherHandle))
@@ -95,9 +100,13 @@ while ($true) {
         }
       }
     }
-    $rect = New-Object KimiHostNative+RECT
-    $hasBounds = [KimiHostNative]::GetWindowRect($hostHandle, [ref]$rect)
     $minimized = [KimiHostNative]::IsIconic($hostHandle)
+    $rect = New-Object KimiHostNative+RECT
+    $hasBounds = $false
+    if (-not $minimized) {
+      $hasBounds = ([KimiHostNative]::DwmGetWindowAttribute($hostHandle, 9, [ref]$rect, 16) -eq 0) -and (($rect.Right - $rect.Left) -gt 0) -and (($rect.Bottom - $rect.Top) -gt 0)
+    }
+    if (-not $hasBounds) { $hasBounds = [KimiHostNative]::GetWindowRect($hostHandle, [ref]$rect) }
     $owner = [KimiHostNative]::GetWindow($foreground, 4)
     $visible = -not $minimized
     if ($hasBounds) {
